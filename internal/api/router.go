@@ -47,6 +47,11 @@ func NewRouter(d Deps) *gin.Engine {
 	g := r.Group("/api")
 	g.Use(noStore)
 
+	// 编排契约探针：存活、就绪与构建身份。
+	r.GET("/livez", livez)
+	r.GET("/readyz", readyz)
+	r.GET("/version", versionInfo)
+
 	r.GET("/", home)
 	r.OPTIONS("/", preflight)
 	g.GET("/ticket", ticket(d))

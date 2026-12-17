@@ -25,6 +25,9 @@ import (
 	"requestmocking/internal/token"
 )
 
+// drainWindow 是收到终止信号后继续服务、但已宣告未就绪的时长。
+const drainWindow = 3 * time.Second
+
 func main() {
 	addr := flag.String("addr", ":8080", "监听地址")
 	flag.Parse()
@@ -67,6 +70,9 @@ func main() {
 	<-ctx.Done()
 
 	log.Println("正在优雅关闭……")
+	// 排空窗口：先让 /readyz 返回 503，期间继续响应请求，再停止接收新连接。
+	api.SetDraining()
+	<-time.After(drainWindow)
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
