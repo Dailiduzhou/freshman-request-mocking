@@ -1,6 +1,6 @@
 # 多阶段构建：静态编译，scratch 运行，无 shell、最小攻击面。
 # GOLANG_IMAGE 可经 --build-arg 覆盖为固定摘要引用。
-ARG GOLANG_IMAGE=golang:1.27.2-alpine3.24
+ARG GOLANG_IMAGE=golang:1.27.5-alpine3.24
 FROM ${GOLANG_IMAGE} AS build
 ARG GOPROXY_URL=https://proxy.golang.org,direct
 # 构建身份由 CI 经 -ldflags -X 注入；本地缺省为 dev。
