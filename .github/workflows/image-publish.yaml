@@ -17,6 +17,8 @@ jobs:
         run: |
           set -euo pipefail
           go vet ./... && go test ./...
+          # type=docker 导出需要 docker-container 驱动，托管 runner 默认的 docker 驱动不支持。
+          docker buildx create --name shipmate-main-builder --driver docker-container --use
           docker buildx build --platform linux/amd64 --build-arg APP_ID=freshman-request-mocking \
             --build-arg SOURCE_SHA="$GITHUB_SHA" --build-arg BUILD_ID="$GITHUB_RUN_ID" \
             --output "type=docker,dest=$RUNNER_TEMP/image.tar" -t freshman-request-mocking:verify .
