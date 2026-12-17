@@ -1,0 +1,39 @@
+name: ci
+on:
+  pull_request:
+    branches: [main]
+permissions: { contents: read }
+jobs:
+  pr-checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Syntax and unit tests
+        run: |
+          set -euo pipefail
+          go vet ./... && go test ./...
+      - uses: hadolint/hadolint-action@54c9adbab1582c2ef04b2016b760714a4bfde3cf
+        with:
+          failure-threshold: error
+      - name: Gitleaks
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo \
+            zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 \
+            detect --source . --redact --no-banner --exit-code 1
+      - name: Docker build smoke
+        run: |
+          set -euo pipefail
+          docker buildx build --build-arg APP_ID=freshman-request-mocking --build-arg SOURCE_SHA="$GITHUB_SHA" \
+            --build-arg BUILD_ID="$GITHUB_RUN_ID" --load -t freshman-request-mocking:pr .
+      - name: F05 no checkout in image-publish
+        run: |
+          set -euo pipefail
+          ruby -ryaml -e '
+            job = YAML.safe_load_file(".github/workflows/image-publish.yaml").fetch("jobs").fetch("image-publish")
+            abort "F05 permissions" unless job["permissions"] == {"packages" => "write"}
+            abort "F05 checkout" if job.to_s.downcase.include?("actions/checkout")
+          '
